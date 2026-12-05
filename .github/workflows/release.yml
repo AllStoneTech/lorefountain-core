@@ -1,0 +1,73 @@
+name: Release
+
+# Builds, checks and packs Core when a version tag (v1.2.3) is pushed, and
+# attaches lorefountain-core-<version>.tgz to a GitHub release for that tag
+# (README, "Releasing"). Pushing the tag is the owner's approval to release;
+# nothing here runs for an ordinary push.
+#
+# The tag must match package.json's version, so a tag can't publish a package
+# that says it's something else. The release notes are the version's section
+# of CHANGELOG.md. If a release for the tag already exists (made by hand), the
+# package is uploaded to it, replacing a file of the same name.
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write # to create the release and upload the package
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Check the tag matches package.json
+        run: |
+          VERSION="$(node -p "require('./package.json').version")"
+          if [ "${GITHUB_REF_NAME}" != "v${VERSION}" ]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} doesn't match package.json version ${VERSION}."
+            exit 1
+          fi
+          echo "VERSION=${VERSION}" >> "$GITHUB_ENV"
+
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+
+      - name: Pack
+        run: npm pack
+
+      - name: Write the release notes from CHANGELOG.md
+        run: |
+          awk -v version="$VERSION" '
+            index($0, "## [" version "]") == 1 { found = 1; next }
+            found && /^## \[/ { exit }
+            found { print }
+          ' CHANGELOG.md > notes.md
+          {
+            echo
+            echo 'Install the attached prebuilt package (no build step):'
+            echo
+            echo "\"lorefountain-core\": \"https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/lorefountain-core-${VERSION}.tgz\""
+          } >> notes.md
+
+      - name: Create the release, or add the package to it
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ASSET="lorefountain-core-${VERSION}.tgz"
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "$ASSET" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "$ASSET" --title "$GITHUB_REF_NAME" --notes-file notes.md
+          fi
