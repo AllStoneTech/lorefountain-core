@@ -9,6 +9,7 @@
  */
 
 import { z } from 'zod';
+import { pronunciationSchema } from './pronunciation';
 import type { ValidationIssue } from './errors';
 import { CURRENT_SCHEMA_VERSION } from './entity';
 import {
@@ -23,6 +24,8 @@ export const glossaryTermSchema = z
     /** Short first-use gloss; longer definitions can go in the Markdown body. */
     gloss: z.string().optional(),
     aliases: z.array(z.string()).optional(),
+    /** How to say the term: a respelling string, or `{ respelling, ipa }` (`model/pronunciation`). */
+    pronunciation: pronunciationSchema.optional(),
     tags: z.array(z.string()).optional(),
     schema_version: z.number().int().default(CURRENT_SCHEMA_VERSION),
   })

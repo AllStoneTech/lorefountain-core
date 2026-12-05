@@ -22,6 +22,7 @@
  */
 
 import { z } from 'zod';
+import { pronunciationSchema } from './pronunciation';
 import type { ValidationIssue } from './errors';
 import {
   parseMarkdownWithFrontmatter,
@@ -74,7 +75,7 @@ export type Relation = z.infer<typeof relationSchema>;
 const baseEntityFields = {
   name: z.string().min(1),
   aliases: z.array(z.string()).optional(),
-  pronunciation: z.string().optional(),
+  pronunciation: pronunciationSchema.optional(),
   tags: z.array(z.string()).optional(),
   canon_status: canonStatusSchema.optional(),
   significance: significanceSchema.optional(),
