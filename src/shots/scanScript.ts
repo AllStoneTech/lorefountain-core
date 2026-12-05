@@ -39,8 +39,10 @@ import { mapTokensToPositions, parseFountain } from '../fountain/parse';
 export interface HeadingItem {
   kind: 'heading';
   line: number;
-  /** The heading text, trimmed. */
+  /** The heading text, trimmed, without its scene number. */
   text: string;
+  /** The Fountain scene number written after the heading (`#4A#` gives `4A`), when there is one. */
+  sceneNumber?: string;
 }
 
 /** A LoreFountain prefix line (`SHOT:`, `POSE:`, `PAUSE:`, `SFX:`, ...; with {@link ScanOptions.comic}, also `PAGE:`, `PANEL:`, `LAYOUT:`, `CAPTION:`). */
@@ -254,7 +256,7 @@ export function scanScript(scriptText: string, options: ScanOptions = {}): Scrip
 
     switch (token.type) {
       case 'scene_heading':
-        items.push({ kind: 'heading', line, text: (token.text ?? '').trim() });
+        items.push({ kind: 'heading', line, text: (token.text ?? '').trim(), ...(token.scene_number ? { sceneNumber: token.scene_number.trim() } : {}) });
         break;
 
       case 'action':

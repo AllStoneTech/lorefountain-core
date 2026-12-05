@@ -168,8 +168,10 @@ export interface ShotMapEntry {
   /** Shot number within the scene (1-based), or 0 for the implicit shot before the scene's first `SHOT:`. */
   shot: number;
   tag?: string;
-  /** The scene heading text; absent for scene 0. */
+  /** The scene heading text, without its scene number; absent for scene 0. */
   sceneHeading?: string;
+  /** The scene's locked Fountain scene number (`#4A#` gives `4A`), when the heading has one. */
+  sceneNumber?: string;
   intExt?: IntExt;
   timeOfDay?: string;
   /** Heading setting segments, raw, in heading order. */
@@ -295,6 +297,7 @@ interface OpenShot {
 interface SceneContext {
   scene: number;
   sceneHeading?: string;
+  sceneNumber?: string;
   intExt?: IntExt;
   timeOfDay?: string;
   setting: string[];
@@ -351,6 +354,7 @@ export function buildShotMap(scriptText: string, entities: readonly ShotMapEntit
       scene: context.scene,
       shot,
       ...(context.sceneHeading !== undefined ? { sceneHeading: context.sceneHeading } : {}),
+      ...(context.sceneNumber !== undefined ? { sceneNumber: context.sceneNumber } : {}),
       ...(context.intExt !== undefined ? { intExt: context.intExt } : {}),
       ...(context.timeOfDay !== undefined ? { timeOfDay: context.timeOfDay } : {}),
       setting: [...context.setting],
@@ -374,6 +378,7 @@ export function buildShotMap(scriptText: string, entities: readonly ShotMapEntit
       scene = {
         scene: (scene?.scene ?? 0) + 1,
         sceneHeading: item.text,
+        ...(item.sceneNumber !== undefined ? { sceneNumber: item.sceneNumber } : {}),
         intExt: parts.intExt,
         timeOfDay: parts.timeOfDay,
         setting: parts.setting,
@@ -802,6 +807,7 @@ function inFieldOrder(entry: ShotMapEntry): ShotMapEntry {
     shot: entry.shot,
     tag: entry.tag,
     sceneHeading: entry.sceneHeading,
+    sceneNumber: entry.sceneNumber,
     intExt: entry.intExt,
     timeOfDay: entry.timeOfDay,
     setting: entry.setting,
