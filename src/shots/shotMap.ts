@@ -41,7 +41,9 @@
  * Gotchas:
  * - Content before a scene's first `SHOT:` becomes an implicit shot 0 (no
  *   tag, no description) only when there is any: blank lines don't count.
- *   Content before the first scene heading becomes scene 0, shot 0.
+ *   Content before the first scene heading becomes scene 0, shot 0. An
+ *   implicit shot is reported as `untagged-implicit-shot` only when it has
+ *   something to show or say, not for only sound cues, `LOOK:` or `FADE IN:`.
  * - `cues` means "starts within this shot", not "audible during it".
  * - `entities` are mentions in the shot's own text (description, pose,
  *   light, action lines, speaker names) only: never dialogue, parentheticals
@@ -331,7 +333,7 @@ export function buildShotMap(scriptText: string, entities: readonly ShotMapEntit
     if (!open) return;
     if (open.explicit || open.hasContent) {
       const { entry } = open;
-      if (!open.explicit && open.hasContent && entry.scene > 0) {
+      if (!open.explicit && open.hasContent && entry.scene > 0 && hasSomethingToShow(entry)) {
         implicitShots.push({ line: entry.lines.start, heading: entry.sceneHeading ?? '', scene: entry.scene });
       }
       entry.lines.end = Math.max(entry.lines.start, endLine);
@@ -433,6 +435,23 @@ export function buildShotMap(scriptText: string, entities: readonly ShotMapEntit
   }
 
   return { shots, hasExplicitShots, issues };
+}
+
+/** `FADE IN:` written as action, forced or not (it opens the scene's first picture; nothing is drawn for it). */
+const FADE_IN_ACTION = /^\s*>?\s*FADE IN[:.]?\s*$/i;
+
+/**
+ * Whether an implicit shot 0 has anything to show or say: action (other than
+ * `FADE IN:`), a spoken line or pause, or on-screen text. A scene that opens
+ * with only sound cues (`AMB:`, `MUSIC:`, `SFX:`), `LOOK:` lines or `FADE IN:`
+ * before its first `SHOT:` has nothing to draw, so it is not an untagged shot;
+ * the Producer folds it into the shot after it.
+ *
+ * @param entry - The implicit shot, with its items applied.
+ * @returns True when the shot needs a picture of its own.
+ */
+function hasSomethingToShow(entry: ShotMapEntry): boolean {
+  return entry.spoken.length > 0 || entry.onScreen.length > 0 || entry.action.some((block) => !FADE_IN_ACTION.test(block.text));
 }
 
 /** Apply one non-heading, non-SHOT item to the open shot. */

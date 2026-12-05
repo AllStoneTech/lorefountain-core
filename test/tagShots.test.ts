@@ -94,6 +94,37 @@ describe('buildShotMap untagged-shot issues', () => {
     expect(issue).toMatchObject({ severity: 'warning', line: 0 });
   });
 
+  it('does not warn about a scene that opens with only sound, a LOOK: line or FADE IN: before its first SHOT:', () => {
+    const text = [
+      'INT. A - DAY',
+      '',
+      'AMB: A quiet basement.',
+      '',
+      'MUSIC: IN, low.',
+      '',
+      'SFX: A door shuts.',
+      '',
+      'SHOT: [a-wide] WIDE',
+      '',
+      'INT. B - DAY',
+      '',
+      'FADE IN:',
+      '',
+      'SHOT: [b-wide] WIDE',
+    ].join('\n');
+    const result = buildShotMap(text, []);
+    expect(result.issues.some((i) => i.code === 'untagged-implicit-shot')).toBe(false);
+    // The opening shot itself is unchanged: it still holds the cues written before the first SHOT:.
+    expect(result.shots.find((shot) => shot.scene === 1 && shot.shot === 0)?.cues).toEqual([2, 4, 6]);
+  });
+
+  it('still warns when an opening with sound also has something to show or say', () => {
+    for (const content of ['Mara waits.', 'MARA\nHello.', 'SUPER: Richmond, 1894', 'PAUSE: 2s']) {
+      const text = `INT. A - DAY\n\nAMB: A quiet basement.\n\n${content}\n\nSHOT: [a-wide] WIDE\n`;
+      expect(buildShotMap(text, []).issues.some((i) => i.code === 'untagged-implicit-shot'), content).toBe(true);
+    }
+  });
+
   it('warns about a scene with no SHOT: at all, but only in a script that uses shots', () => {
     const withShots = 'INT. A - DAY\n\nSHOT: [a-wide] WIDE\n\nINT. B - DAY\n\nMara waits.\n';
     const issue = buildShotMap(withShots, []).issues.find((i) => i.code === 'untagged-implicit-shot');

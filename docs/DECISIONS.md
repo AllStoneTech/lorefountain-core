@@ -23,7 +23,11 @@ Three new shot-map issues, all warnings, and one pure planner.
 - The existing rule "never put a scene or shot number in a tag" (script-writer.md) now applies to tags a person chooses; a generated ID is the one exception, because it is never recomputed.
 - Issue order in `ShotMapResult.issues` is unchanged for existing codes; the new ones are appended.
 
-### 3. Not done
+### 3. Amendment, 2026-12-05: openings with nothing to show
+
+Owner approved 2026-12-05. `untagged-implicit-shot` is reported only when the opening shot has something to show or say: action other than `FADE IN:`, a spoken line or `PAUSE:`, or on-screen text. Sound cues (`AMB:`, `MUSIC:`, `SFX:`), `LOOK:` lines and `FADE IN:` alone don't count. Orun opens 21 scenes with a scene-wide `AMB:` line before the first `SHOT:`, which is a natural way to write it, and the Producer's `playableShots` already folds such a shot into the next one, so the warning asked writers to restructure scripts for no gain. The shot map is unchanged (shot 0 still exists and holds those cues), so no sidecar or product changes.
+
+### 4. Not done
 
 The old-to-new rename map the Producer spec describes for retagged shots, and cross-project tag uniqueness inside Core (the extension passes the project's existing tags as `reserved`).
 
