@@ -4,6 +4,10 @@ All notable changes to LoreFountain-Core are recorded here. This project follows
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-05
+
+A scene that opens with only sound is no longer an untagged shot. Install the prebuilt package attached to the release (`lorefountain-core-0.5.1.tgz`).
+
 ### Changed
 
 - **`untagged-implicit-shot` no longer fires for a scene that opens with only sound** (ADR-0010, amended). A scene whose content before its first `SHOT:` is only `AMB:`, `MUSIC:` or `SFX:` cues, `LOOK:` lines or `FADE IN:` has nothing to draw, so it isn't an untagged shot; the Producer already folds it into the shot after it. The shot map itself is unchanged: that opening shot 0 still holds those cues. Orun drops from 21 of these warnings to none.
