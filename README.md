@@ -14,11 +14,15 @@ It reads and parses only. It never writes a file, so a product that uses it can'
 | `shots/scanScript` | A line-level scan of a script: headings, prefix lines, action, dialogue, transitions, lyrics |
 | `shots/shotMap` | The per-shot map written to a script's `.shots.json`, and the script issues found while building it |
 | `shots/parseShots`, `shots/sceneHeading` | Shot lines and scene headings |
+| `shots/tagShots`, `shots/sceneNumbers` | Planners (no writing) for generated shot tags, and for locking, unlocking and renumbering scene numbers |
+| `sidecars/formats` | The published on-disk formats of `.shots.json` and `.cues.json`, with tolerant readers |
+| `renames/renameMap` | `lorefountain.renames.json`: old-to-new shot tags and scene numbers, for the Producer |
 | `comics/parseComic`, `comics/pageMap`, `comics/pageSidecar`, `comics/limits` | The comic script convention (`PAGE:`/`PANEL:`/`CAPTION:`): structure, the page map written to `.pages.json`, its schema, and the word-budget presets and `comic` config settings. See `docs/DECISIONS.md` |
 | `cues/parseCues` | `SFX:`, `MUSIC:` and `AMB:` cues |
-| `model/*` | Entity, glossary, timeline, story overview, style bible and script models, with their Zod schemas |
+| `model/*` | Entity, glossary, timeline, story overview, style bible and script models, with their Zod schemas; `model/pronunciation` for a respelling or `{ respelling, ipa }` |
 | `index/mentions` | Finds entity mentions in text |
-| `assets/*` | The schemas and readers for `shots.json`, `audio.json` and the entity manifests |
+| `assets/*` | The schemas and readers for `shots.json`, `audio.json` and the entity manifests, including extra reference images per character version and look |
+| `producer/*` | The Producer's file formats Core publishes: `producer.lfp.json`, accepted takes and provenance, consent records, script fingerprints, and matching line recordings to moved lines |
 
 Import a module by its path:
 
@@ -52,8 +56,8 @@ Run `npm run build` in Core after each change, since products read `dist/`.
 ## Releasing
 
 1. Move the changelog's Unreleased entries under the new version, and set the version with `npm version <x.y.z> --no-git-tag-version`.
-2. Run `npm run check`, then commit, and tag `v<x.y.z>` (tags are never moved).
-3. Run `npm pack`, and attach `lorefountain-core-<x.y.z>.tgz` to a GitHub release for the tag.
+2. Run `npm run check`, then commit, tag `v<x.y.z>` (tags are never moved) and push the tag.
+3. The Release workflow (`.github/workflows/release.yml`) checks the tag matches `package.json`, runs the checks, packs `lorefountain-core-<x.y.z>.tgz` and attaches it to a GitHub release for the tag, with that version's changelog section as notes. To release by hand instead, run `npm pack` and attach the file yourself.
 4. In each product, point the dependency at the new release's URL and run `npm install`, so the lockfile records its integrity.
 
 ## Developing

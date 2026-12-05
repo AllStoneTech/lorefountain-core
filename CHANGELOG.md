@@ -4,6 +4,23 @@ All notable changes to LoreFountain-Core are recorded here. This project follows
 
 ## [Unreleased]
 
+Formats and planners the products asked for (ADR-0011). `pronunciation` widens from a string to a string or an object, so a product that reads it as a string must handle both.
+
+### Added
+
+- **Published sidecar formats** (`sidecars/formats`): Zod schemas for `.shots.json` and `.cues.json` as read from disk, `parseShotSidecar`/`parseCueSidecar` and `readShotSidecar`/`readCueSidecar`, which report a missing file, malformed JSON, a wrong shape or a newer `schema_version` without throwing. Objects are loose, so a field added later within version 1 is kept.
+- **Line recordings follow their lines** (`producer/lineMatch`): `matchLineTakes` matches per-line recordings to the current lines by fingerprint as well as position (same place and text, then same text elsewhere, then same place with changed text), and `applyLineRenames` moves them all at once. Inserting a line no longer makes every later recording in the shot look stale.
+- **Consent records** (`producer/consent`): `producer/consent.lfp.json`, keyed by character id and kind (`likeness`, `voice`), each with who gave it, what it covers, the day it was given, an optional last day and evidence; `readConsent` and `consentFor` (given, expired or missing on a day).
+- **Structured pronunciation** (`model/pronunciation`): on entities and now also on glossary terms, a respelling string or `{ respelling, ipa }` with at least one; `pronunciationParts` (IPA without enclosing `/…/` or `[…]`) and `pronunciationLabel`.
+- **Several reference images per character version and look**: `references` (each a `file` and an optional `angle` such as `front`, `three-quarter`, `profile`, `back` or `sheet`, any label allowed) on `characters.json` versions and looks; `characterReferenceImages` lists a version's or look's images, main file first.
+- **Scene numbers** (`shots/sceneNumbers`): a heading's Fountain `#4A#` is read (`sceneNumber` on scan items and on each shot), and pure planners lock (keep written numbers; a new scene after 4 becomes 4A, before 1 becomes A1), unlock, and renumber with an old-to-new list.
+- **The rename map** (`renames/renameMap`): `lorefountain.renames.json`, an append-only, version-controlled list of shot-tag and scene-number renames for the Producer, with `appendRenames`, `serializeRenameMap` and `currentShotTag`, which follows chained renames.
+- **A release workflow**: pushing a `v*` tag that matches `package.json` runs the checks, packs the package and attaches it to a GitHub release with the version's changelog section as notes.
+
+### Changed
+
+- `ShotMapEntry` gains an optional `sceneNumber`; `HeadingItem` gains `sceneNumber`. Additive.
+
 ## [0.5.1] - 2026-12-05
 
 A scene that opens with only sound is no longer an untagged shot. Install the prebuilt package attached to the release (`lorefountain-core-0.5.1.tgz`).

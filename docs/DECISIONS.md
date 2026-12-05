@@ -4,6 +4,27 @@ Decisions about Core itself. Earlier decisions (ADR-0038 shot maps, ADR-0040 Fou
 
 ---
 
+## ADR-0011 — Formats for consent, renames, scene numbers, pronunciation and reference images
+
+**Date:** 2026-12-05 · **Status:** Accepted (owner asked to finish Core's open roadmap items on 2026-12-05). Follows the Producer spec's "What the Producer needs from LoreFountain" and "Rights and provenance".
+
+### 1. Decision
+
+- **Sidecar formats** are published as loose Zod schemas at `schema_version` 1. Loose, so adding an optional field stays version 1 and an older reader keeps working; a removed or changed field needs version 2, which readers report as `newer-version`.
+- **Line recordings** are matched in three passes (same place and text, same text elsewhere, same place with new text), so an exact match is never taken by a moved one. Core only plans; the Producer owns `takes.lfp.json` and applies the renames.
+- **Consent** lives in `producer/consent.lfp.json`, keyed by character id, then `likeness` or `voice`. One record per kind: a new consent replaces the old one, and the file's Git history keeps the earlier ones. Dates are calendar days. Whether a character needs consent is the Producer's call.
+- **Pronunciation** is a string (a respelling, as before) or `{ respelling, ipa }`, on entities and glossary terms. The string form stays valid, so no project file changes.
+- **Reference images**: a character version or look keeps its `file` as the main image and gains optional `references`, each with an optional free-text `angle`. Only `characters.json`: locations and objects don't need angles yet, and voices have no pictures.
+- **Scene numbers**: Core reads `#n#` and plans lock, unlock and renumber as whole-line replacements; the extension applies them. Locking follows shooting-script practice (4A after 4, A1 before 1, and the next free letter when one is taken).
+- **The rename map** is `lorefountain.renames.json` at the project root: a LoreFountain file, kept in version control, appended to and never rewritten. Applying it twice changes nothing, so the Producer keeps no record of what it applied. Scene renames name their script, since numbers are per script.
+
+### 2. Consequences
+
+- A product that reads `pronunciation` as a string must accept the object form (the extension's Story Card and the Producer's voice jobs).
+- The extension still needs commands that use the scene-number planners and write rename-map entries (Rename Shot Tag, Lock/Unlock/Renumber Scene Numbers).
+
+---
+
 ## ADR-0010 — Cue-line extensions in a parenthetical, and untagged shots
 
 **Date:** 2026-11-14 · **Status:** Accepted (owner approved the plan on 2026-11-14). Extension side: LoreFountain-VSCE ADR-0054.
