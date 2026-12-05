@@ -67,11 +67,36 @@ export const assetVariantEntrySchema = z
 export type AssetVersionEntry = z.infer<typeof assetVersionEntrySchema>;
 export type AssetVariantEntry = z.infer<typeof assetVariantEntrySchema>;
 
-/** `characters.json` entry shape: versions plus `looks`. */
+/** Common labels for a reference image's angle. Any other label is allowed; these are offered first. */
+export const REFERENCE_ANGLES = ['front', 'three-quarter', 'profile', 'back', 'sheet'] as const;
+
+/**
+ * An extra reference image for a character version or look: another angle on
+ * the same baseline or outfit, for generating consistent pictures. The entry's
+ * own `file` stays its main image.
+ */
+export const referenceImageSchema = z
+  .object({
+    file: z.string(),
+    /** Which view it is, e.g. `front`, `three-quarter`, `profile`, `back` or `sheet` ({@link REFERENCE_ANGLES}); any label works. */
+    angle: z.string().min(1).optional(),
+    source: z.string().optional(),
+    license: z.string().optional(),
+  })
+  .strict();
+export type ReferenceImage = z.infer<typeof referenceImageSchema>;
+
+/** A character version: the version entry plus optional extra reference images. */
+export const characterVersionEntrySchema = assetVersionEntrySchema.extend({ references: z.array(referenceImageSchema).optional() }).strict();
+
+/** A character look: the variant entry plus optional extra reference images. */
+export const characterLookEntrySchema = assetVariantEntrySchema.extend({ references: z.array(referenceImageSchema).optional() }).strict();
+
+/** `characters.json` entry shape: versions plus `looks`, each with optional extra reference images. */
 export const characterAssetEntrySchema = z
   .object({
-    versions: z.array(assetVersionEntrySchema).min(1),
-    looks: z.array(assetVariantEntrySchema).optional(),
+    versions: z.array(characterVersionEntrySchema).min(1),
+    looks: z.array(characterLookEntrySchema).optional(),
   })
   .strict();
 
@@ -101,6 +126,29 @@ export type VoiceAssetEntry = z.infer<typeof voiceAssetEntrySchema>;
 export type CharacterAssetManifest = z.infer<typeof characterAssetManifestSchema>;
 export type DressedAssetManifest = z.infer<typeof dressedAssetManifestSchema>;
 export type VoiceAssetManifest = z.infer<typeof voiceAssetManifestSchema>;
+
+/**
+ * Every reference image for a character version, or for a look worn over it:
+ * the entry's main `file` first (angle unlabelled), then its `references` in
+ * order. A look's images come first and the version's after them, since a
+ * look changes the outfit, not the face.
+ *
+ * @param entry - The character's `characters.json` entry.
+ * @param version - The version number.
+ * @param look - A look label, when the character is in one.
+ * @returns The images, or an empty list when the version (or look) isn't in the entry.
+ */
+export function characterReferenceImages(entry: CharacterAssetEntry, version: number, look?: string): ReferenceImage[] {
+  const base = entry.versions.find((candidate) => candidate.version === version);
+  if (!base) return [];
+  const images = (item: { file: string; source?: string; license?: string; references?: ReferenceImage[] }): ReferenceImage[] => [
+    { file: item.file, ...(item.source !== undefined ? { source: item.source } : {}), ...(item.license !== undefined ? { license: item.license } : {}) },
+    ...(item.references ?? []),
+  ];
+  if (look === undefined) return images(base);
+  const worn = entry.looks?.find((candidate) => candidate.label === look);
+  return worn ? [...images(worn), ...images(base)] : [];
+}
 
 const CHARACTER_MANIFEST_PATH = ['manifests', 'characters.json'];
 const LOCATION_MANIFEST_PATH = ['manifests', 'locations.json'];
