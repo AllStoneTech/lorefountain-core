@@ -8,6 +8,7 @@ Formats and planners the products asked for (ADR-0011). `pronunciation` widens f
 
 ### Added
 
+- **Presenter Band settings** (`producer/config`): `presenter` (source, clips, side, move, scrolling captions, scene overrides), a shot's `presenter` override with mid-shot `changes`, and a text style's `highlight`. An older reader reports a `producer.lfp.json` that uses them as invalid.
 - **Published sidecar formats** (`sidecars/formats`): Zod schemas for `.shots.json` and `.cues.json` as read from disk, `parseShotSidecar`/`parseCueSidecar` and `readShotSidecar`/`readCueSidecar`, which report a missing file, malformed JSON, a wrong shape or a newer `schema_version` without throwing. Objects are loose, so a field added later within version 1 is kept.
 - **Line recordings follow their lines** (`producer/lineMatch`): `matchLineTakes` matches per-line recordings to the current lines by fingerprint as well as position (same place and text, then same text elsewhere, then same place with changed text), and `applyLineRenames` moves them all at once. Inserting a line no longer makes every later recording in the shot look stale.
 - **Consent records** (`producer/consent`): `producer/consent.lfp.json`, keyed by character id and kind (`likeness`, `voice`), each with who gave it, what it covers, the day it was given, an optional last day and evidence; `readConsent` and `consentFor` (given, expired or missing on a day).

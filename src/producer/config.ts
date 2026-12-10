@@ -99,6 +99,8 @@ export const textStyleSchema = z
     size: z.number().positive().optional(),
     color: z.string().optional(),
     background: z.string().optional(),
+    /** The color of the word being spoken, in scrolling captions. */
+    highlight: z.string().optional(),
     position: z.enum(['top', 'center', 'bottom', 'lower-third']).optional(),
     /** Path to a template file, relative to the project root. */
     template: z.string().optional(),
@@ -181,6 +183,82 @@ export const SHOT_TREATMENTS = ['still', 'animated', 'card'] as const;
 export const shotTreatmentSchema = z.enum(SHOT_TREATMENTS);
 export type ShotTreatment = z.infer<typeof shotTreatmentSchema>;
 
+/** Which side of the Presenter Band the presenter sits on. */
+export const presenterSideSchema = z.enum(['left', 'right']);
+export type PresenterSide = z.infer<typeof presenterSideSchema>;
+
+/** Which way the band's captions travel. */
+export const SCROLL_DIRECTIONS = ['up', 'down', 'left', 'right'] as const;
+export const scrollDirectionSchema = z.enum(SCROLL_DIRECTIONS);
+export type ScrollDirection = z.infer<typeof scrollDirectionSchema>;
+
+/** The presenter settings that can change partway through a shot: none of them resizes the picture. */
+const presenterMomentShape = {
+  headSide: presenterSideSchema.optional(),
+  /** How the presenter gets to the other side (default `cut`). */
+  headMove: z.enum(['cut', 'slide']).optional(),
+  /** How long a slide takes (default 0.4). */
+  slideSeconds: z.number().positive().max(10).optional(),
+  /** `captions` (the default) scrolls the words beside the presenter; `none` gives the presenter the whole band. */
+  bandText: z.enum(['captions', 'none']).optional(),
+  scrollDirection: scrollDirectionSchema.optional(),
+  /** The character pack, for the drawn sources. */
+  pack: z.string().min(1).optional(),
+  idleLoop: z.enum(['blink', 'hide']).optional(),
+};
+
+/** The presenter settings a project sets, and a scene or a shot can override. */
+const presenterShape = {
+  ...presenterMomentShape,
+  enabled: z.boolean().optional(),
+  layout: z.enum(['band', 'corner']).optional(),
+  /** The band's height as a share of the frame's (default 0.3). */
+  bandHeight: z.number().min(0.1).max(0.5).optional(),
+  /** Whether the band keeps running under a title card (default true). */
+  showOnCards: z.boolean().optional(),
+};
+
+/** A scene's presenter settings. */
+export const presenterOverrideSchema = z.object(presenterShape).strict();
+export type PresenterOverride = z.infer<typeof presenterOverrideSchema>;
+
+/**
+ * A change partway through a shot: on a spoken line (counted from 1), on a
+ * word in it, or `seconds` into the shot.
+ */
+export const presenterChangeSchema = z
+  .object({
+    ...presenterMomentShape,
+    line: z.number().int().positive().optional(),
+    word: z.string().min(1).optional(),
+    seconds: z.number().nonnegative().optional(),
+  })
+  .strict()
+  .refine((change) => (change.line === undefined) !== (change.seconds === undefined), { message: 'give either line or seconds' })
+  .refine((change) => change.word === undefined || change.line !== undefined, { message: 'word needs line' });
+export type PresenterChange = z.infer<typeof presenterChangeSchema>;
+
+/** A shot's presenter settings, with any changes during the shot. */
+export const shotPresenterSchema = z.object({ ...presenterShape, changes: z.array(presenterChangeSchema).optional() }).strict();
+export type ShotPresenter = z.infer<typeof shotPresenterSchema>;
+
+/** The project's Presenter Band (Producer spec, "The Presenter Band"). */
+export const presenterSchema = z
+  .object({
+    ...presenterShape,
+    /** What drives the presenter (default `performance`). */
+    source: z.enum(['performance', 'clip', 'visemes', 'local-ai']).optional(),
+    /**
+     * For the `clip` source: presenter videos, relative to the project root,
+     * keyed by production code (`"1x01"`) or a scene of it (`"1x01/3"`).
+     */
+    clips: z.record(z.string().regex(/^[^/]+(\/\d+)?$/), z.string().min(1)).optional(),
+    /** Scene overrides, keyed `<production code>/<scene number>`. */
+    scenes: z.record(z.string().regex(/^[^/]+\/\d+$/), presenterOverrideSchema).optional(),
+  })
+  .strict();
+export type Presenter = z.infer<typeof presenterSchema>;
+
 /** Per-shot fixes made on the timeline, keyed by shot tag (spec, "The timeline"). */
 export const shotFixSchema = z
   .object({
@@ -202,6 +280,8 @@ export const shotFixSchema = z
     durationSeconds: z.number().positive().optional(),
     /** Names from `overlays` to lay over this shot, in addition to the defaults and its scene's. */
     overlays: z.array(z.string().min(1)).optional(),
+    /** The Presenter Band's settings for this shot. */
+    presenter: shotPresenterSchema.optional(),
   })
   .strict();
 export type ShotFix = z.infer<typeof shotFixSchema>;
@@ -302,6 +382,7 @@ export const producerConfigSchema = z
     /** Accepted takes promoted to a character's references, keyed by character id; values are file fingerprints. */
     lockedReferences: z.record(z.string(), z.array(z.string().min(1))).optional(),
     shots: z.record(z.string(), shotFixSchema).optional(),
+    presenter: presenterSchema.optional(),
     /** Accepted coverage, keyed by parent shot tag. */
     coverage: z.record(z.string(), z.array(coverageShotSchema)).optional(),
   })
