@@ -44,11 +44,23 @@ import { readManifestFile, type ReadManifestFileResult } from './manifestFile';
  * drop it rather than surface the mistake.
  */
 
-/** One version entry: the entity's asset as of a specific, persistent baseline. */
+/**
+ * One version entry: the entity's asset as of a specific, persistent baseline.
+ *
+ * `from` and `event` say where in the story the version starts (ADR-0012,
+ * `assets/versionSelection.ts`): `from` is a script's Production Code, or a
+ * code and a scene number (`"2x01/4"`); `event` is a Timeline event id,
+ * starting the version at the first scene of the script that depicts it. A
+ * version with neither is the baseline, in effect from the start.
+ */
 export const assetVersionEntrySchema = z
   .object({
     version: z.number().int().positive(),
     file: z.string(),
+    /** Where the version starts: `"2x01"` (the script's first scene) or `"2x01/4"` (its scene 4). */
+    from: z.string().min(1).optional(),
+    /** A Timeline event id: the version starts with the script that depicts it (its `production_code`). */
+    event: z.string().min(1).optional(),
     source: z.string().optional(),
     license: z.string().optional(),
   })

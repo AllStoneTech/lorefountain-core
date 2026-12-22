@@ -69,6 +69,8 @@ export const PREFIX_KEYWORDS = [
   'CHYRON',
   // A character's wardrobe look from this line on: `LOOK: CHARACTER label`.
   'LOOK',
+  // A character's version (manifest `versions`) for the rest of this scene only, e.g. a flashback: `VERSION: CHARACTER 1`.
+  'VERSION',
 ] as const;
 
 /** One LoreFountain prefix keyword. */

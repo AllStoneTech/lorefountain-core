@@ -4,6 +4,28 @@ Decisions about Core itself. Earlier decisions (ADR-0038 shot maps, ADR-0040 Fou
 
 ---
 
+## ADR-0012 — Which version of a character a scene shows
+
+**Date:** 2026-12-21 · **Status:** Accepted (owner chose these options on 2026-12-21). Settles the Producer spec's open decision "Which version a character is in".
+
+### 1. Decision
+
+- **A version says where it starts.** Each entry in an entity manifest's `versions` (characters, locations, objects, voice) may carry `from` (a Production Code, `"2x01"`, or a code and scene number, `"2x01/4"`) or `event` (a Timeline event id, placed at the first scene of the script named by the event's `production_code`). A version with neither is the baseline. `from` wins when both are written.
+- **A scene shows the version with the latest start at or before it**; equal starts resolve to the higher number. Production Codes are compared naturally (`1x9` < `1x10` < `2x01`). Scene numbers in `from` count scenes in script order from 1, the shot map's `scene`. A start that can't be placed is skipped and reported, never treated as the baseline. With no starts at all the highest version wins, which is what the Producer did before.
+- **`VERSION: CHARACTER n`** is a new LoreFountain prefix line (a Fountain extension, like `LOOK:`). It puts the character in version `n` for the rest of its scene only, for flashbacks and flash-forwards; the next scene heading returns to the manifest's choice. The number may be written `1`, `v1` or `version 1`. Shots record `versions` and `activeVersions`; the breakdown records a cast member's `version` when a `VERSION:` line sets it.
+- **Checks** (`findVersionIssues`, warnings): a `from` that isn't a code (or names no script), an `event` that isn't a Timeline event or has no `production_code`, both written, and a `VERSION:` number the character's manifest entry doesn't list. The shot map warns about a `VERSION:` line with no known character or no number.
+
+### 2. Why
+
+The manifest already described versions as "the entity's persistent baseline over story-time", with earlier episodes keeping the older version, but nothing said where a version starts. Production Codes are the story order LoreFountain already uses; the Timeline is the story's own record of events, so a change of look can point at the event that causes it. A flashback is a property of a scene, so its override ends with the scene instead of carrying forward like a `LOOK:`.
+
+### 3. Consequences
+
+- The extension highlights `VERSION:`, offers a snippet, runs the checks, and gains `from`/`event` fields in the Asset Manifest editor.
+- The Producer sends each shot's chosen version's references, and makes a reference sheet per version a scene needs.
+
+---
+
 ## ADR-0011 — Formats for consent, renames, scene numbers, pronunciation and reference images
 
 **Date:** 2026-12-05 · **Status:** Accepted (owner asked to finish Core's open roadmap items on 2026-12-05). Follows the Producer spec's "What the Producer needs from LoreFountain" and "Rights and provenance".

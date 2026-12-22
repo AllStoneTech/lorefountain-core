@@ -66,6 +66,8 @@ export const shotEntrySchema = z.looseObject({
   onScreen: z.array(z.looseObject({ kind: z.enum(['super', 'titleCard', 'chyron', 'centered']), tag: z.string().optional(), text: z.string(), line })),
   looks: z.array(z.looseObject({ character: z.string(), characterEntity: z.string(), look: z.string(), line })).optional(),
   activeLooks: z.array(z.looseObject({ characterEntity: z.string(), look: z.string() })).optional(),
+  versions: z.array(z.looseObject({ character: z.string(), characterEntity: z.string(), version: z.number().int().positive(), line })).optional(),
+  activeVersions: z.array(z.looseObject({ characterEntity: z.string(), version: z.number().int().positive() })).optional(),
   transition: z.string().optional(),
   entities: z.array(z.string()),
   cues: z.array(line),

@@ -68,6 +68,8 @@ const KEYWORD_GROUP: Readonly<Record<PrefixKeyword | ComicKeyword, keyof ExportC
   // On-screen text is ordinary screenplay action ("SUPER: Richmond, 1894"), so it is never removed; only its [tag] is.
   // A LOOK: line is wardrobe direction for production, grouped with shots.
   LOOK: 'shots',
+  // So is a VERSION: line (which version of a character a scene shows).
+  VERSION: 'shots',
   SUPER: null,
   'TITLE CARD': null,
   CHYRON: null,

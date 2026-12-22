@@ -12,7 +12,9 @@
  *   mentioned in a shot's own text, in order of first appearance. A character's
  *   `looks` are the distinct looks in effect across the scene's shots (a look
  *   carries over from earlier scenes until the character's next `LOOK:`), so
- *   a shot counts the look it starts in as well as the one it ends in.
+ *   a shot counts the look it starts in as well as the one it ends in. A
+ *   `version` is recorded when a `VERSION:` line sets one in the scene (the
+ *   last one written wins); otherwise the manifest decides (ADR-0012).
  * - **Props** are mentioned entities of type `object`.
  * - **Locations** are the scene heading's resolved location ids plus any
  *   location entity a shot names.
@@ -29,6 +31,8 @@ export interface BreakdownCast {
   entity: string;
   /** Distinct looks in effect across the scene's shots, in order; empty when none was written. */
   looks: string[];
+  /** The version a `VERSION:` line puts the character in for this scene (ADR-0012); absent when none does, so the manifest's version starts decide. */
+  version?: number;
 }
 
 /** A sound cue that starts in a scene. */
@@ -105,6 +109,7 @@ export function buildBreakdown(shotMap: ShotMapResult, entities: readonly ShotMa
   const result: SceneBreakdown[] = [];
   for (const [scene, shots] of scenes) {
     const cast = new Map<string, string[]>();
+    const versions = new Map<string, number>();
     const locations: string[] = [];
     const props: string[] = [];
     const sounds: BreakdownSound[] = [];
@@ -136,6 +141,10 @@ export function buildBreakdown(shotMap: ShotMapResult, entities: readonly ShotMa
       for (const active of shot.activeLooks ?? []) {
         addOnce(castMember(active.characterEntity), active.look);
       }
+      for (const active of shot.activeVersions ?? []) {
+        castMember(active.characterEntity);
+        versions.set(active.characterEntity, active.version);
+      }
       for (const cue of cues) {
         if (shot.cues.includes(cue.line)) {
           sounds.push({ type: cue.type, ...(cue.tag !== undefined ? { tag: cue.tag } : {}), description: cue.description, line: cue.line });
@@ -152,6 +161,7 @@ export function buildBreakdown(shotMap: ShotMapResult, entities: readonly ShotMa
       for (const entry of shot.spoken) if ('speakerEntity' in entry && entry.speakerEntity !== undefined) appearing.add(entry.speakerEntity);
       shot.entities.forEach((id) => appearing.add(id));
       (shot.looks ?? []).forEach((look) => appearing.add(look.characterEntity));
+      (shot.versions ?? []).forEach((version) => appearing.add(version.characterEntity));
     }
 
     result.push({
@@ -160,7 +170,7 @@ export function buildBreakdown(shotMap: ShotMapResult, entities: readonly ShotMa
       shots: shots.map((shot) => shot.tag ?? `${shot.scene}.${shot.shot}`),
       cast: [...cast]
         .filter(([id]) => appearing.has(id))
-        .map(([entity, looks]) => ({ entity, looks })),
+        .map(([entity, looks]) => ({ entity, looks, ...(versions.has(entity) ? { version: versions.get(entity) } : {}) })),
       locations,
       props,
       sounds,

@@ -33,6 +33,10 @@
  *   entity, or that has no label after the character. Neither changes the
  *   character's look. Checking the label against the character's `looks` in
  *   `characters.json` is `shots/looks.ts`'s job, since it needs the manifest.
+ * - `version-unknown-character` and `version-missing-number` (warnings): the
+ *   same for a `VERSION: CHARACTER n` line (ADR-0012), which sets a
+ *   character's version until the end of its scene. Checking `n` against the
+ *   character's `versions` is `assets/versionSelection.ts`'s job.
  *
  * Per shot, `spoken` holds every dialogue line, parenthetical (pauses and
  * other directions, wording kept), `PAUSE:` and lyric line, each with its
@@ -161,6 +165,23 @@ export interface ActiveLook {
   look: string;
 }
 
+/** A `VERSION: CHARACTER n` line: for the rest of its scene, this character is in version `n` (Core ADR-0012). */
+export interface ShotVersion {
+  /** The character's name as it resolved (the entity name or alias written in the line). */
+  character: string;
+  /** The character entity's id. */
+  characterEntity: string;
+  /** The version number written, one of the character's `versions` in `characters.json`. */
+  version: number;
+  line: number;
+}
+
+/** A character's version set by a `VERSION:` line, in effect at the end of a shot (until the end of its scene). */
+export interface ActiveVersion {
+  characterEntity: string;
+  version: number;
+}
+
 /** One shot in the `.shots.json` sidecar. */
 export interface ShotMapEntry {
   /** Scene number (1-based), or 0 for content before the first scene heading. */
@@ -195,6 +216,10 @@ export interface ShotMapEntry {
   looks?: ShotLook[];
   /** Each character's look in effect at the end of the shot, carried from earlier shots and scenes of the script until their next `LOOK:`. Absent when no character has one. */
   activeLooks?: ActiveLook[];
+  /** The `VERSION:` lines written in this shot, in script order. Absent when there are none. */
+  versions?: ShotVersion[];
+  /** Each character's version from a `VERSION:` line in effect at the end of the shot; it holds only until the end of the scene. Absent when none is in effect. */
+  activeVersions?: ActiveVersion[];
   /** The last Fountain transition inside the shot's lines, as Fountain reads it (no leading `>`), e.g. `DISSOLVE TO:`. */
   transition?: string;
   /** Deduplicated ids of entities mentioned in the shot's own text. */
@@ -231,7 +256,10 @@ export interface ScriptShotIssue extends ValidationIssue {
     | 'untagged-implicit-shot'
     | 'look-unknown-character'
     | 'look-missing-label'
-    | 'unknown-look';
+    | 'unknown-look'
+    | 'version-unknown-character'
+    | 'version-missing-number'
+    | 'unknown-version';
   /** `warning` is reported like every other non-blocking warning; `info` is a note. */
   severity: 'warning' | 'info';
   /** 0-based line the issue is on. */
@@ -331,6 +359,8 @@ export function buildShotMap(scriptText: string, entities: readonly ShotMapEntit
 
   /** Each character entity's look in effect so far, by entity id; carries across scenes within the script. */
   const activeLooks = new Map<string, string>();
+  /** Each character entity's version from a `VERSION:` line, by entity id; cleared at every scene heading. */
+  const activeVersions = new Map<string, number>();
 
   const close = (endLine: number): void => {
     if (!open) return;
@@ -343,6 +373,7 @@ export function buildShotMap(scriptText: string, entities: readonly ShotMapEntit
       entry.cues = cueLines.filter((line) => line >= entry.lines.start && line <= entry.lines.end);
       entry.entities = extractMentionTargets(open.mentionText.join('\n'), candidates).map((target) => target.id);
       if (activeLooks.size > 0) entry.activeLooks = [...activeLooks].map(([characterEntity, look]) => ({ characterEntity, look }));
+      if (activeVersions.size > 0) entry.activeVersions = [...activeVersions].map(([characterEntity, version]) => ({ characterEntity, version }));
       shots.push(inFieldOrder(entry));
     }
     open = undefined;
@@ -385,6 +416,8 @@ export function buildShotMap(scriptText: string, entities: readonly ShotMapEntit
         locations: resolved.ids,
       };
       shotCounter = 0;
+      // A VERSION: line is for one scene (a flashback, say); the next scene is back to the story's own version.
+      activeVersions.clear();
       open = openShot(item.line, 0, false);
       continue;
     }
@@ -416,6 +449,10 @@ export function buildShotMap(scriptText: string, entities: readonly ShotMapEntit
     open.hasContent = true;
     if (item.kind === 'directive' && item.keyword === 'LOOK') {
       applyLook(open, item.rest, item.line, entities, activeLooks, issues);
+      continue;
+    }
+    if (item.kind === 'directive' && item.keyword === 'VERSION') {
+      applyVersion(open, item.rest, item.line, entities, activeVersions, issues);
       continue;
     }
     applyItem(open, item, entities);
@@ -594,6 +631,62 @@ function applyLook(
   }
   activeLooks.set(parsed.characterEntity, parsed.label);
   (open.entry.looks ??= []).push({ character: parsed.character, characterEntity: parsed.characterEntity, look: parsed.label, line });
+  open.mentionText.push(parsed.character);
+}
+
+/**
+ * Split a `VERSION:` line's text into the character and the version number,
+ * the way {@link parseLookText} finds the character. The number may be written
+ * `2`, `v2` or `version 2`.
+ *
+ * @param text - The text after `VERSION:`.
+ * @param entities - Every known entity; only characters are matched.
+ * @returns The character and the number (`undefined` when none was written); `undefined` when the text starts with no known character.
+ */
+export function parseVersionText(
+  text: string,
+  entities: readonly ShotMapEntity[],
+): { characterEntity: string; character: string; version: number | undefined } | undefined {
+  const parsed = parseLookText(text, entities);
+  if (!parsed) return undefined;
+  const match = /^(?:v(?:ersion)?\s*)?(\d+)$/i.exec(parsed.label);
+  const version = match ? Number(match[1]) : undefined;
+  return { characterEntity: parsed.characterEntity, character: parsed.character, version: version !== undefined && version > 0 ? version : undefined };
+}
+
+/** Apply a `VERSION:` line: record it on the shot and set the character's version for the rest of the scene, or report why it can't. */
+function applyVersion(
+  open: OpenShot,
+  rest: string,
+  line: number,
+  entities: readonly ShotMapEntity[],
+  activeVersions: Map<string, number>,
+  issues: ScriptShotIssue[],
+): void {
+  open.lastActionLine = undefined;
+  const parsed = parseVersionText(rest, entities);
+  if (!parsed) {
+    issues.push({
+      code: 'version-unknown-character',
+      severity: 'warning',
+      line,
+      path: `lines[${line}]`,
+      message: `VERSION: on line ${line + 1} doesn't start with a known character, so it was ignored. Write the character's name or alias and then the version number: VERSION: MARA 1.`,
+    });
+    return;
+  }
+  if (parsed.version === undefined) {
+    issues.push({
+      code: 'version-missing-number',
+      severity: 'warning',
+      line,
+      path: `lines[${line}]`,
+      message: `VERSION: ${parsed.character} on line ${line + 1} needs a version number after the name (one of ${parsed.character}'s versions in characters.json), so it was ignored: VERSION: ${parsed.character} 1.`,
+    });
+    return;
+  }
+  activeVersions.set(parsed.characterEntity, parsed.version);
+  (open.entry.versions ??= []).push({ character: parsed.character, characterEntity: parsed.characterEntity, version: parsed.version, line });
   open.mentionText.push(parsed.character);
 }
 
@@ -823,6 +916,8 @@ function inFieldOrder(entry: ShotMapEntry): ShotMapEntry {
     onScreen: entry.onScreen,
     looks: entry.looks,
     activeLooks: entry.activeLooks,
+    versions: entry.versions,
+    activeVersions: entry.activeVersions,
     transition: entry.transition,
     entities: entry.entities,
     cues: entry.cues,
