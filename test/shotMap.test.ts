@@ -439,3 +439,14 @@ describe('buildShotMap issues', () => {
     expect(issues).toEqual([]);
   });
 });
+
+describe('a card of consecutive centered lines', () => {
+  it('records every line as on-screen text', () => {
+    const { shots } = buildShotMap('INT. A - DAY\n\nSHOT: [card] CARD\n\n> FIRST LINE <\n> SECOND LINE <\n', ENTITIES);
+    expect(shots[0].onScreen).toEqual([
+      { kind: 'centered', text: 'FIRST LINE', line: 4 },
+      { kind: 'centered', text: 'SECOND LINE', line: 5 },
+    ]);
+    expect(shots[0].action).toEqual([]);
+  });
+});

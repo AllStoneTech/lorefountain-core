@@ -22,6 +22,10 @@ Formats and planners the products asked for (ADR-0011). `pronunciation` widens f
 
 - `ShotMapEntry` gains an optional `sceneNumber`; `HeadingItem` gains `sceneNumber`. Additive.
 
+### Fixed
+
+- **Consecutive centered lines are no longer dropped.** `> ONE <` followed directly by `> TWO <` left both out of the shot map; each is now recorded with its own line number.
+
 ## [0.5.1] - 2026-12-05
 
 A scene that opens with only sound is no longer an untagged shot. Install the prebuilt package attached to the release (`lorefountain-core-0.5.1.tgz`).

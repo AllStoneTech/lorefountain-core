@@ -290,7 +290,11 @@ export function scanScript(scriptText: string, options: ScanOptions = {}): Scrip
         break;
 
       case 'centered':
-        items.push({ kind: 'centered', line, text: (token.text ?? '').trim() });
+        // Consecutive centered lines arrive as one token.
+        physicalLines.forEach((lineText, index) => {
+          const text = lineText.trim();
+          if (text) items.push({ kind: 'centered', line: line + index, text });
+        });
         break;
 
       case 'transition':

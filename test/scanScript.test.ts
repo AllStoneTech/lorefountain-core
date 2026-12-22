@@ -89,3 +89,16 @@ describe('scanScript — forced convention lines (Core ADR-0005)', () => {
     ]);
   });
 });
+
+describe('consecutive centered lines', () => {
+  it.each(['\n', '\r\n'])('keeps each line with its own line number (%j line ends)', (end) => {
+    const script = ['INT. A - DAY', '', '> FIRST LINE <', '> SECOND LINE <', '>THIRD<', '', 'Mara waits.', ''].join(end);
+    expect(scanScript(script).map((item) => [item.kind, item.line, 'text' in item ? item.text : ''])).toEqual([
+      ['heading', 0, 'INT. A - DAY'],
+      ['centered', 2, 'FIRST LINE'],
+      ['centered', 3, 'SECOND LINE'],
+      ['centered', 4, 'THIRD'],
+      ['action', 6, 'Mara waits.'],
+    ]);
+  });
+});

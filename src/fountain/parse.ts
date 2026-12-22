@@ -20,7 +20,9 @@
  * promised by the build plan and as groundwork for structural features needing
  * real positions (outline, folding, a future presence/cue index).
  *
- * Two `fountain-js` gaps are handled here (Core ADR-0005):
+ * These `fountain-js` gaps are handled here (Core ADR-0005):
+ * - Consecutive centered lines become one token whose text has the `>` and
+ *   `<` of every line removed, so the search allows for them between lines.
  * - Token text differs from the source where `fountain-js` strips or rewrites
  *   it (forcing marks like `!`, backslash escapes, tabs, two-space lines), so
  *   the position search falls back to a tolerant pattern for those.
@@ -200,7 +202,7 @@ export function mapTokensToPositions(text: string, tokens: readonly Token[]): Po
     const tokenText = token.text ?? '';
     if (!tokenText) continue;
 
-    const found = findTokenText(searchable, tokenText, cursor);
+    const found = findTokenText(searchable, tokenText, cursor, token.type === 'centered' ? CENTERED_LINE_BREAK : SOURCE_LINE_BREAK);
     if (!found) continue;
     const { start, end } = found;
 
@@ -223,6 +225,9 @@ const STRIPPED_LINE_MARK = '[!@.>~]?';
 /** One token line break in the source: trailing spaces, the break (any style), indentation, then an optional stripped mark. */
 const SOURCE_LINE_BREAK = `[ \\t]*(?:\\r\\n|\\r|\\n)[ \\t]*${STRIPPED_LINE_MARK}`;
 
+/** The same between two centered lines: the first closes with `<` and the next opens with `>`. */
+const CENTERED_LINE_BREAK = '[ \\t]*<[ \\t]*(?:\\r\\n|\\r|\\n)[ \\t]*>[ \\t]*';
+
 /**
  * Find a token's text in the source at or after `from`: verbatim when
  * possible, otherwise by a tolerant pattern that allows exactly what
@@ -233,9 +238,10 @@ const SOURCE_LINE_BREAK = `[ \\t]*(?:\\r\\n|\\r|\\n)[ \\t]*${STRIPPED_LINE_MARK}
  * @param searchable - The source text, boneyard blanked.
  * @param tokenText - The token's text.
  * @param from - The offset to search from.
+ * @param lineBreak - A pattern for what the source holds between two of the token's lines.
  * @returns The match's start and end offsets, or `undefined` when not found.
  */
-function findTokenText(searchable: string, tokenText: string, from: number): { start: number; end: number } | undefined {
+function findTokenText(searchable: string, tokenText: string, from: number, lineBreak: string): { start: number; end: number } | undefined {
   const exact = searchable.indexOf(tokenText, from);
   if (exact !== -1) return { start: exact, end: exact + tokenText.length };
 
@@ -248,7 +254,7 @@ function findTokenText(searchable: string, tokenText: string, from: number): { s
       .join('')
       .replace(/(?:\[ \\t\]\+)+/g, '[ \\t]+'),
   );
-  const pattern = new RegExp(`${STRIPPED_LINE_MARK}${linePatterns.join(SOURCE_LINE_BREAK)}`, 'gu');
+  const pattern = new RegExp(`${STRIPPED_LINE_MARK}${linePatterns.join(lineBreak)}`, 'gu');
   pattern.lastIndex = from;
   const match = pattern.exec(searchable);
   if (!match) return undefined;
