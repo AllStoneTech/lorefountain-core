@@ -4,6 +4,23 @@ Decisions about Core itself. Earlier decisions (ADR-0038 shot maps, ADR-0040 Fou
 
 ---
 
+## ADR-0013 — Approved shot lists for scenes written without `SHOT:` lines
+
+**Date:** 2026-12-21 · **Status:** Accepted (owner chose "Producer data, with an optional apply" on 2026-12-21).
+
+### 1. Decision
+
+- **`producer/shotplans.lfp.json`** holds approved shot lists, by episode (Production Code) and scene number. Each planned shot has a tag, the 0-based `startLine` of the paragraph it starts at, a `description` (what its `SHOT:` line would say), and optional `pose`, `light` and `durationSeconds`. Each scene records `madeFrom` (the fingerprint of its text), `approvedAt` and `approvedBy`. LoreFountain-Producer writes it after the creator approves its Shot Planner's proposal; LoreFountain reads it.
+- **The script is unchanged.** The Producer reads a planned scene as if the `SHOT:`, `POSE:`, `LIGHT:` and `DURATION:` lines were written before those paragraphs (`plannedShotMap`), with every line number still pointing at the script as written. LoreFountain can write the same lines into the script for real (`shotPlanInsertions`), after which the plan is no longer needed.
+- **A plan is used only while it fits:** the scene's text is unchanged (trailing spaces ignored), the scene still has no `SHOT:` line, and each start is the first line of a paragraph. Otherwise it is stale and the scene is one shot again, as before.
+- **Tags follow "Tag all shots"** (`<code>-<scene>-<shot>`), so writing the plan in keeps the Producer's takes.
+
+### 2. Why
+
+Most scripts are written without `SHOT:` lines, and a scene that is one picture can't carry a narrated video. Breaking a scene into shots is a director's job the Producer can propose, but the shot list is a production decision the writer may never want in the script, so it stays in Producer data until the writer chooses to apply it. Inserting lines and rebuilding the shot map reuses the one parser instead of a second way of splitting scenes.
+
+---
+
 ## ADR-0012 — Which version of a character a scene shows
 
 **Date:** 2026-12-21 · **Status:** Accepted (owner chose these options on 2026-12-21). Settles the Producer spec's open decision "Which version a character is in".
