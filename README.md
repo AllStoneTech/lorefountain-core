@@ -12,7 +12,7 @@ It reads and parses only. It never writes a file, so a product that uses it can'
 | `fountain/conventions` | LoreFountain's prefix lines (`SHOT:`, `PAUSE:`, `SFX:` ...) and `[tag]` syntax |
 | `fountain/boneyard` | Finds Fountain boneyard (`/* ... */`) so hidden text is ignored |
 | `shots/scanScript` | A line-level scan of a script: headings, prefix lines, action, dialogue, transitions, lyrics |
-| `shots/shotMap` | The per-shot map written to a script's `.shots.json`, and the script issues found while building it |
+| `shots/shotMap` | The per-shot map written to a script's `.shots.json` (with `LOOK:` and `VERSION:` lines), and the script issues found while building it |
 | `shots/parseShots`, `shots/sceneHeading` | Shot lines and scene headings |
 | `shots/tagShots`, `shots/sceneNumbers` | Planners (no writing) for generated shot tags, and for locking, unlocking and renumbering scene numbers |
 | `sidecars/formats` | The published on-disk formats of `.shots.json` and `.cues.json`, with tolerant readers |
@@ -21,8 +21,8 @@ It reads and parses only. It never writes a file, so a product that uses it can'
 | `cues/parseCues` | `SFX:`, `MUSIC:` and `AMB:` cues |
 | `model/*` | Entity, glossary, timeline, story overview, style bible and script models, with their Zod schemas; `model/pronunciation` for a respelling or `{ respelling, ipa }` |
 | `index/mentions` | Finds entity mentions in text |
-| `assets/*` | The schemas and readers for `shots.json`, `audio.json` and the entity manifests, including extra reference images per character version and look |
-| `producer/*` | The Producer's file formats Core publishes: `producer.lfp.json`, accepted takes and provenance, consent records, script fingerprints, and matching line recordings to moved lines |
+| `assets/*` | The schemas and readers for `shots.json`, `audio.json` and the entity manifests, including extra reference images per character version and look; `assets/versionSelection` picks the version a scene shows, from each version's `from`/`event` start and `VERSION:` lines (ADR-0012) |
+| `producer/*` | The Producer's file formats Core publishes: `producer.lfp.json`, accepted takes and provenance, consent records, script fingerprints, matching line recordings to moved lines, and approved shot lists (`producer/shotPlans`, ADR-0013: reading a script as if their `SHOT:` lines were written, and the lines to write them in) |
 
 Import a module by its path:
 
@@ -36,7 +36,7 @@ The package isn't on npm. Each GitHub release has a prebuilt package attached (m
 
 ```json
 "devDependencies": {
-  "lorefountain-core": "https://github.com/AllStoneTech/lorefountain-core/releases/download/v0.5.1/lorefountain-core-0.5.1.tgz"
+  "lorefountain-core": "https://github.com/AllStoneTech/lorefountain-core/releases/download/v0.6.0/lorefountain-core-0.6.0.tgz"
 }
 ```
 
