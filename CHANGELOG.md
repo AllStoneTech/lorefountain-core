@@ -4,6 +4,8 @@ All notable changes to LoreFountain-Core are recorded here. This project follows
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-22
+
 Formats and planners the products asked for (ADR-0011). `pronunciation` widens from a string to a string or an object, so a product that reads it as a string must handle both.
 
 ### Added
