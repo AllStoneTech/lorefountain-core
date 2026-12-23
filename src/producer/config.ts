@@ -365,6 +365,12 @@ export const producerConfigSchema = z
     output: z
       .object({
         formats: z.array(z.enum(['16:9', '9:16'])).min(1).optional(),
+        /**
+         * How sharp generated video clips are made (default `720p`). `1080p`
+         * costs more; it matters most when the vertical video is cropped
+         * from widescreen clips, which keeps only a third of each frame.
+         */
+        clipResolution: z.enum(['720p', '1080p']).optional(),
         loudness: z.object({ video: z.number().optional(), podcast: z.number().optional() }).strict().optional(),
       })
       .strict()

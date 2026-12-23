@@ -8,6 +8,7 @@ Formats and planners the products asked for (ADR-0011). `pronunciation` widens f
 
 ### Added
 
+- **`output.clipResolution`** in `producer.lfp.json`: `720p` (default) or `1080p` for generated video clips.
 - **Approved shot lists** (ADR-0013, `producer/shotPlans`): `producer/shotplans.lfp.json` splits scenes written without `SHOT:` lines into planned shots; `readShotPlans`, `sceneRanges`, `sceneSourceText`, `paragraphStarts`, `shotPlanInsertions` (the `SHOT:` lines a plan adds, also for writing them into the script), `applyInsertions` and `plannedShotMap` (the shot map as if they were written, with the original line numbers). A plan whose scene changed is reported as stale and not used.
 - **Character versions per scene** (ADR-0012, `assets/versionSelection`): a manifest version can start `from` a Production Code (`"2x01"`, or `"2x01/4"` for a scene) or at a Timeline `event`; `selectVersion` picks the version a scene shows, `versionsInEffect` reads a shot's overrides and `findVersionIssues` reports starts that can't be placed. A new `VERSION: CHARACTER n` line overrides the version for the rest of its scene (flashbacks); shots gain `versions` and `activeVersions`, and the breakdown a cast member's `version`.
 - **Presenter Band settings** (`producer/config`): `presenter` (source, clips, side, move, scrolling captions, scene overrides), a shot's `presenter` override with mid-shot `changes`, and a text style's `highlight`. An older reader reports a `producer.lfp.json` that uses them as invalid.
